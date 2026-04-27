@@ -622,3 +622,127 @@ body {
     justify-content: center;
   }
 }
+
+/* Кнопки */
+button, .btn {
+  background-color: #2e7d32;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+button:hover, .btn:hover {
+  background-color: #1b5e20;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+button:active, .btn:active {
+  transform: translateY(0);
+}
+
+button:disabled {
+  background-color: #aaa;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Кнопка входа на странице логина */
+.login-card button[type="submit"] {
+  width: 100%;
+  background-color: #2e7d32;
+  padding: 12px;
+  font-size: 16px;
+  font-weight: bold;
+  border-radius: 8px;
+}
+
+.login-card button[type="submit"]:hover {
+  background-color: #1b5e20;
+}
+
+/* Кнопка переключения (регистрация/вход) */
+.toggle-mode button {
+  background: none;
+  color: #2e7d32;
+  padding: 0;
+  font-weight: bold;
+  box-shadow: none;
+}
+
+.toggle-mode button:hover {
+  background: none;
+  color: #1b5e20;
+  transform: none;
+  text-decoration: underline;
+}
+
+/* Карточка логина */
+.login-card {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  padding: 2rem;
+  width: 100%;
+  max-width: 400px;
+}
+
+.login-card h2 {
+  text-align: center;
+  margin-bottom: 1.5rem;
+  color: #2e7d32;
+}
+
+.login-card .form-group {
+  margin-bottom: 1rem;
+}
+
+.login-card label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 500;
+  color: #333;
+}
+
+.login-card input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 16px;
+  transition: border-color 0.3s;
+}
+
+.login-card input:focus {
+  outline: none;
+  border-color: #2e7d32;
+  box-shadow: 0 0 0 3px rgba(46,125,50,0.1);
+}
+
+.error-message {
+  background-color: #ffebee;
+  color: #c62828;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  font-size: 14px;
+  text-align: center;
+}
+
+.toggle-mode {
+  text-align: center;
+  margin-top: 1rem;
+}
+
+.toggle-mode button {
+  background: none;
+  color: #2e7d32;
+  padding: 0;
+  margin-left: 5px;
+  font-weight: bold;
+}
