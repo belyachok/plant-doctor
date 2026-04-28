@@ -192,14 +192,29 @@ const DiagnosisPage = () => {
               />
             </div>
             <div className="form-group checkbox">
-              <label>
+              <label style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                cursor: 'pointer'
+              }}>
                 <input
                   type="checkbox"
                   name="overwatered"
                   checked={conditions.overwatered}
                   onChange={handleConditionChange}
+                  style={{
+                    width: '18px',
+                    height: '18px',
+                    cursor: 'pointer'
+                  }}
                 />
-                Переувлажнение почвы
+                <span style={{
+                  fontSize: '1rem',
+                  color: '#333'
+                }}>
+                  Переувлажнение почвы
+                </span>
               </label>
             </div>
           </div>
