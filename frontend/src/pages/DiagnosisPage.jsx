@@ -9,11 +9,6 @@ const DiagnosisPage = () => {
   const [selectedPlant, setSelectedPlant] = useState(null)
   const [symptoms, setSymptoms] = useState([])
   const [selectedSymptoms, setSelectedSymptoms] = useState({})
-  const [conditions, setConditions] = useState({
-    humidity: '',
-    temperature: '',
-    overwatered: false
-  })
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
   const [loadingPlants, setLoadingPlants] = useState(true)
@@ -72,16 +67,31 @@ const DiagnosisPage = () => {
 
   // Запуск диагностики
   const handleDiagnose = async () => {
-    if (!selectedPlant) return
-    
-    const symptomIds = Object.keys(selectedSymptoms)
-      .filter(id => selectedSymptoms[id])
-      .map(id => parseInt(id))
-    
-    if (symptomIds.length === 0) {
-      alert('Пожалуйста, выберите хотя бы один симптом')
-      return
-    }
+      if (!selectedPlant) return
+      const symptomIds = Object.keys(selectedSymptoms).filter(id => selectedSymptoms[id]).map(id => parseInt(id))
+      if (symptomIds.length === 0) {
+          alert('Выберите хотя бы один симптом')
+          return
+      }
+      setLoading(true)
+      try {
+          const conditionsData = {
+              location: conditions.location || null,
+              soil: conditions.soil || null,
+              light: conditions.light || null,
+              humidity: conditions.humidity ? parseFloat(conditions.humidity) : null,
+              temperature: conditions.temperature ? parseFloat(conditions.temperature) : null,
+              overwatered: conditions.overwatered
+          }
+          const data = await diagnose(selectedPlant.id, symptomIds, conditionsData)
+          setResults(data)
+      } catch (error) {
+          console.error('Ошибка диагностики:', error)
+          alert('Ошибка при диагностике')
+      } finally {
+          setLoading(false)
+      }
+  
     
     setLoading(true)
     try {
@@ -100,7 +110,14 @@ const DiagnosisPage = () => {
       setLoading(false)
     }
   }
-
+  const [conditions, setConditions] = useState({
+      location: '',
+      soil: '',
+      light: '',
+      humidity: '',
+      temperature: '',
+      overwatered: false
+  })
   // Группировка симптомов по категориям
   const symptomsByCategory = symptoms.reduce((acc, symptom) => {
     const category = symptom.category || 'другое'
@@ -191,6 +208,34 @@ const DiagnosisPage = () => {
                 placeholder="например: 22"
               />
             </div>
+            <div className="form-group">
+                <label>Место посадки</label>
+                <select name="location" value={conditions.location} onChange={handleConditionChange}>
+                    <option value="">Не указано</option>
+                    <option value="Открытый грунт">Открытый грунт</option>
+                    <option value="Теплица">Теплица</option>
+                    <option value="Домашний">Домашний</option>
+                </select>
+            </div>
+            <div className="form-group">
+                <label>Тип почвы</label>
+                <select name="soil" value={conditions.soil} onChange={handleConditionChange}>
+                    <option value="">Не указано</option>
+                    <option value="Чернозем">Чернозем</option>
+                    <option value="Глинистая">Глинистая</option>
+                    <option value="Песчаная">Песчаная</option>
+                    <option value="Торфяная">Торфяная</option>
+                </select>
+            </div>
+            <div className="form-group">
+                <label>Освещённость</label>
+                <select name="light" value={conditions.light} onChange={handleConditionChange}>
+                    <option value="">Не указано</option>
+                    <option value="Яркое солнце">Яркое солнце</option>
+                    <option value="Рассеянный свет">Рассеянный свет</option>
+                    <option value="Тень">Тень</option>
+                </select>
+            </div>
             <div className="form-group checkbox">
               <label style={{
                 display: 'flex',
@@ -243,6 +288,7 @@ const DiagnosisPage = () => {
                 disease={result.disease}
                 confidence={result.confidence}
                 matchingSymptoms={result.matching_symptoms}
+                explanation={result.explanation}   
               />
             ))}
           </div>

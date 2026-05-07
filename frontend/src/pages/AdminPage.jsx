@@ -8,256 +8,137 @@ const AdminPage = () => {
   const [plants, setPlants] = useState([])
   const [diseases, setDiseases] = useState([])
   const [symptoms, setSymptoms] = useState([])
+  const [users, setUsers] = useState([])
+  const [analytics, setAnalytics] = useState(null)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('plants')
   const [showForm, setShowForm] = useState(false)
-  const [formData, setFormData] = useState({
-    name: '',
-    latin_name: '',
-    description: '',
-    care_tips: ''
+  const [allSymptoms, setAllSymptoms] = useState([])
+  
+  // Формы
+  const [plantForm, setPlantForm] = useState({ name: '', latin_name: '', description: '', care_tips: '' })
+  const [diseaseForm, setDiseaseForm] = useState({ 
+    name: '', description: '', cause: '', treatment: '', prevention: '', source: '',
+    plant_ids: [], symptom_weights: {}
   })
-  const [diseaseForm, setDiseaseForm] = useState({
-    name: '',
-    description: '',
-    cause: '',
-    treatment: '',
-    prevention: '',
-    source: ''
-  })
-  const [symptomForm, setSymptomForm] = useState({
-    name: '',
-    description: '',
-    category: 'листья'
-  })
+  const [symptomForm, setSymptomForm] = useState({ name: '', description: '', category: 'листья' })
 
+  const token = localStorage.getItem('access_token')
+  const headers = { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+
+  // Загрузка данных
   useEffect(() => {
     if (user?.is_admin) {
       loadPlants()
       loadDiseases()
       loadSymptoms()
+      loadUsers()
+      loadAnalytics()
+      loadAllSymptoms()
     }
   }, [user])
 
-  const loadPlants = async () => {
-    try {
-      const data = await getPlants()
-      setPlants(data)
-    } catch (error) {
-      console.error('Ошибка загрузки растений:', error)
-    } finally {
-      setLoading(false)
-    }
+  const loadPlants = async () => { try { const data = await getPlants(); setPlants(data) } catch(e) { console.error(e) } finally { setLoading(false) } }
+  const loadDiseases = async () => { try { const res = await fetch('http://localhost:8000/admin/diseases', { headers }); if (res.ok) setDiseases(await res.json()) } catch(e) { console.error(e) } }
+  const loadSymptoms = async () => { try { const res = await fetch('http://localhost:8000/admin/symptoms', { headers }); if (res.ok) setSymptoms(await res.json()) } catch(e) { console.error(e) } }
+  const loadAllSymptoms = async () => { try { const res = await fetch('http://localhost:8000/symptoms'); if (res.ok) setAllSymptoms(await res.json()) } catch(e) { console.error(e) } }
+  
+  const loadUsers = async () => {
+    try { const res = await fetch('http://localhost:8000/admin/users', { headers }); if (res.ok) setUsers(await res.json()) } catch(e) { console.error(e) }
   }
-
-  const loadDiseases = async () => {
+  
+  const loadAnalytics = async () => {
     try {
-      const response = await fetch('http://localhost:8000/admin/diseases', {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-        }
-      })
-      if (response.ok) {
-        const data = await response.json()
-        setDiseases(data)
+      const [diagRes, consRes] = await Promise.all([
+        fetch('http://localhost:8000/admin/analytics/diagnoses', { headers }),
+        fetch('http://localhost:8000/admin/analytics/consultations', { headers })
+      ])
+      if (diagRes.ok && consRes.ok) {
+        setAnalytics({ diagnoses: await diagRes.json(), consultations: await consRes.json() })
       }
-    } catch (error) {
-      console.error('Ошибка загрузки болезней:', error)
-    }
+    } catch(e) { console.error(e) }
   }
 
-  const loadSymptoms = async () => {
-    try {
-      const response = await fetch('http://localhost:8000/admin/symptoms', {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-        }
-      })
-      if (response.ok) {
-        const data = await response.json()
-        setSymptoms(data)
-      }
-    } catch (error) {
-      console.error('Ошибка загрузки симптомов:', error)
-    }
-  }
-
-  const handleInputChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    })
-  }
-
-  const handleDiseaseChange = (e) => {
-    setDiseaseForm({
-      ...diseaseForm,
-      [e.target.name]: e.target.value
-    })
-  }
-
-  const handleSymptomChange = (e) => {
-    setSymptomForm({
-      ...symptomForm,
-      [e.target.name]: e.target.value
-    })
-  }
+  // CRUD операции
+  const handleDeletePlant = async (id) => { if (confirm('Удалить растение?')) { await fetch(`http://localhost:8000/admin/plants/${id}`, { method: 'DELETE', headers }); loadPlants() } }
+  const handleDeleteDisease = async (id) => { if (confirm('Удалить болезнь?')) { await fetch(`http://localhost:8000/admin/diseases/${id}`, { method: 'DELETE', headers }); loadDiseases() } }
+  const handleDeleteSymptom = async (id) => { if (confirm('Удалить симптом?')) { await fetch(`http://localhost:8000/admin/symptoms/${id}`, { method: 'DELETE', headers }); loadSymptoms() } }
 
   const handleSubmitPlant = async (e) => {
     e.preventDefault()
-    try {
-      const response = await fetch('http://localhost:8000/admin/plants', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-        },
-        body: JSON.stringify(formData)
-      })
-      if (response.ok) {
-        setShowForm(false)
-        setFormData({ name: '', latin_name: '', description: '', care_tips: '' })
-        loadPlants()
-      } else {
-        const error = await response.json()
-        alert(error.detail || 'Ошибка создания')
-      }
-    } catch (error) {
-      console.error('Ошибка:', error)
-      alert('Ошибка при создании растения')
-    }
+    const res = await fetch('http://localhost:8000/admin/plants', { method: 'POST', headers, body: JSON.stringify(plantForm) })
+    if (res.ok) { setShowForm(false); setPlantForm({ name: '', latin_name: '', description: '', care_tips: '' }); loadPlants() }
+    else alert('Ошибка создания')
   }
 
   const handleSubmitDisease = async (e) => {
     e.preventDefault()
-    try {
-      const response = await fetch('http://localhost:8000/admin/diseases', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-        },
-        body: JSON.stringify(diseaseForm)
-      })
-      if (response.ok) {
-        setShowForm(false)
-        setDiseaseForm({ name: '', description: '', cause: '', treatment: '', prevention: '', source: '' })
-        loadDiseases()
-      } else {
-        const error = await response.json()
-        alert(error.detail || 'Ошибка создания')
-      }
-    } catch (error) {
-      console.error('Ошибка:', error)
-      alert('Ошибка при создании болезни')
-    }
+    const res = await fetch('http://localhost:8000/admin/diseases', { method: 'POST', headers, body: JSON.stringify(diseaseForm) })
+    if (res.ok) { setShowForm(false); setDiseaseForm({ name: '', description: '', cause: '', treatment: '', prevention: '', source: '', plant_ids: [], symptom_weights: {} }); loadDiseases() }
+    else alert('Ошибка создания')
   }
 
   const handleSubmitSymptom = async (e) => {
     e.preventDefault()
-    try {
-      const response = await fetch('http://localhost:8000/admin/symptoms', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-        },
-        body: JSON.stringify(symptomForm)
-      })
-      if (response.ok) {
-        setShowForm(false)
-        setSymptomForm({ name: '', description: '', category: 'листья' })
-        loadSymptoms()
-      } else {
-        const error = await response.json()
-        alert(error.detail || 'Ошибка создания')
-      }
-    } catch (error) {
-      console.error('Ошибка:', error)
-      alert('Ошибка при создании симптома')
-    }
+    const res = await fetch('http://localhost:8000/admin/symptoms', { method: 'POST', headers, body: JSON.stringify(symptomForm) })
+    if (res.ok) { setShowForm(false); setSymptomForm({ name: '', description: '', category: 'листья' }); loadSymptoms() }
+    else alert('Ошибка создания')
   }
 
-  const handleDeletePlant = async (id) => {
-    if (confirm('Удалить растение?')) {
-      try {
-        await fetch(`http://localhost:8000/admin/plants/${id}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-          }
-        })
-        loadPlants()
-      } catch (error) {
-        console.error('Ошибка удаления:', error)
-      }
-    }
+  const toggleAdmin = async (userId, currentIsAdmin) => {
+    const res = await fetch(`http://localhost:8000/admin/users/${userId}/toggle-admin`, { method: 'PATCH', headers })
+    if (res.ok) loadUsers()
   }
 
-  const handleDeleteDisease = async (id) => {
-    if (confirm('Удалить болезнь?')) {
-      try {
-        await fetch(`http://localhost:8000/admin/diseases/${id}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-          }
-        })
-        loadDiseases()
-      } catch (error) {
-        console.error('Ошибка удаления:', error)
-      }
-    }
+  const toggleBlock = async (userId) => {
+    const res = await fetch(`http://localhost:8000/admin/users/${userId}/toggle-block`, { method: 'PATCH', headers })
+    if (res.ok) loadUsers()
   }
 
-  const handleDeleteSymptom = async (id) => {
-    if (confirm('Удалить симптом?')) {
-      try {
-        await fetch(`http://localhost:8000/admin/symptoms/${id}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-          }
-        })
-        loadSymptoms()
-      } catch (error) {
-        console.error('Ошибка удаления:', error)
-      }
-    }
+  const handleSymptomWeightChange = (symptomId, weight) => {
+    setDiseaseForm(prev => ({
+      ...prev,
+      symptom_weights: { ...prev.symptom_weights, [symptomId]: weight }
+    }))
   }
 
-  if (authLoading) {
-    return <div className="loading">Загрузка...</div>
+  const handlePlantIdsChange = (plantId) => {
+    setDiseaseForm(prev => ({
+      ...prev,
+      plant_ids: prev.plant_ids.includes(plantId)
+        ? prev.plant_ids.filter(id => id !== plantId)
+        : [...prev.plant_ids, plantId]
+    }))
   }
 
-  if (!isAuthenticated || !user?.is_admin) {
-    return <Navigate to="/" />
-  }
+  if (authLoading) return <div className="loading">Загрузка...</div>
+  if (!isAuthenticated || !user?.is_admin) return <Navigate to="/" />
 
   return (
     <div className="admin-page">
       <h1>Административная панель</h1>
       
-      <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', borderBottom: '1px solid #ddd' }}>
-        <button onClick={() => { setActiveTab('plants'); setShowForm(false) }} style={{ padding: '0.5rem 1.5rem', background: activeTab === 'plants' ? '#2e7d32' : '#f0f0f0', color: activeTab === 'plants' ? 'white' : '#333', border: 'none', borderRadius: '8px 8px 0 0', cursor: 'pointer' }}>Растения</button>
-        <button onClick={() => { setActiveTab('diseases'); setShowForm(false) }} style={{ padding: '0.5rem 1.5rem', background: activeTab === 'diseases' ? '#2e7d32' : '#f0f0f0', color: activeTab === 'diseases' ? 'white' : '#333', border: 'none', borderRadius: '8px 8px 0 0', cursor: 'pointer' }}>Болезни</button>
-        <button onClick={() => { setActiveTab('symptoms'); setShowForm(false) }} style={{ padding: '0.5rem 1.5rem', background: activeTab === 'symptoms' ? '#2e7d32' : '#f0f0f0', color: activeTab === 'symptoms' ? 'white' : '#333', border: 'none', borderRadius: '8px 8px 0 0', cursor: 'pointer' }}>Симптомы</button>
+      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', flexWrap: 'wrap', borderBottom: '1px solid #ddd', paddingBottom: '0.5rem' }}>
+        <button onClick={() => { setActiveTab('plants'); setShowForm(false) }} style={{ padding: '0.5rem 1.5rem', background: activeTab === 'plants' ? '#2e7d32' : '#f0f0f0', color: activeTab === 'plants' ? 'white' : '#333', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>🌱 Растения</button>
+        <button onClick={() => { setActiveTab('diseases'); setShowForm(false) }} style={{ padding: '0.5rem 1.5rem', background: activeTab === 'diseases' ? '#2e7d32' : '#f0f0f0', color: activeTab === 'diseases' ? 'white' : '#333', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>🦠 Болезни</button>
+        <button onClick={() => { setActiveTab('symptoms'); setShowForm(false) }} style={{ padding: '0.5rem 1.5rem', background: activeTab === 'symptoms' ? '#2e7d32' : '#f0f0f0', color: activeTab === 'symptoms' ? 'white' : '#333', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>🔍 Симптомы</button>
+        <button onClick={() => { setActiveTab('users'); setShowForm(false); loadUsers() }} style={{ padding: '0.5rem 1.5rem', background: activeTab === 'users' ? '#2e7d32' : '#f0f0f0', color: activeTab === 'users' ? 'white' : '#333', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>👥 Пользователи</button>
+        <button onClick={() => { setActiveTab('analytics'); setShowForm(false); loadAnalytics() }} style={{ padding: '0.5rem 1.5rem', background: activeTab === 'analytics' ? '#2e7d32' : '#f0f0f0', color: activeTab === 'analytics' ? 'white' : '#333', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>📊 Аналитика</button>
       </div>
       
+      {/* РАСТЕНИЯ */}
       {activeTab === 'plants' && (
         <div>
           <button onClick={() => setShowForm(!showForm)} style={{ marginBottom: '1rem', padding: '0.5rem 1rem', background: '#2e7d32', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>+ Добавить растение</button>
-          
           {showForm && (
             <form onSubmit={handleSubmitPlant} style={{ marginBottom: '1rem', padding: '1rem', background: '#f5f5f5', borderRadius: '8px' }}>
-              <input name="name" placeholder="Название" value={formData.name} onChange={handleInputChange} required style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
-              <input name="latin_name" placeholder="Латинское название" value={formData.latin_name} onChange={handleInputChange} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
-              <textarea name="description" placeholder="Описание" value={formData.description} onChange={handleInputChange} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
-              <textarea name="care_tips" placeholder="Советы по уходу" value={formData.care_tips} onChange={handleInputChange} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
+              <input name="name" placeholder="Название" value={plantForm.name} onChange={e => setPlantForm({...plantForm, name: e.target.value})} required style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
+              <input name="latin_name" placeholder="Латинское название" value={plantForm.latin_name} onChange={e => setPlantForm({...plantForm, latin_name: e.target.value})} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
+              <textarea name="description" placeholder="Описание" value={plantForm.description} onChange={e => setPlantForm({...plantForm, description: e.target.value})} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
+              <textarea name="care_tips" placeholder="Советы по уходу" value={plantForm.care_tips} onChange={e => setPlantForm({...plantForm, care_tips: e.target.value})} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
               <button type="submit" style={{ padding: '0.5rem 1rem', background: '#2e7d32', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Сохранить</button>
             </form>
           )}
-          
           {plants.map(plant => (
             <div key={plant.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem', background: '#f9f9f9', marginBottom: '0.5rem', borderRadius: '4px' }}>
               <span><strong>{plant.name}</strong> {plant.latin_name && `(${plant.latin_name})`}</span>
@@ -267,22 +148,30 @@ const AdminPage = () => {
         </div>
       )}
       
+      {/* БОЛЕЗНИ (с весами симптомов) */}
       {activeTab === 'diseases' && (
         <div>
           <button onClick={() => setShowForm(!showForm)} style={{ marginBottom: '1rem', padding: '0.5rem 1rem', background: '#2e7d32', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>+ Добавить болезнь</button>
-          
           {showForm && (
             <form onSubmit={handleSubmitDisease} style={{ marginBottom: '1rem', padding: '1rem', background: '#f5f5f5', borderRadius: '8px' }}>
-              <input name="name" placeholder="Название болезни" value={diseaseForm.name} onChange={handleDiseaseChange} required style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
-              <textarea name="description" placeholder="Описание" value={diseaseForm.description} onChange={handleDiseaseChange} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
-              <textarea name="cause" placeholder="Причина" value={diseaseForm.cause} onChange={handleDiseaseChange} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
-              <textarea name="treatment" placeholder="Лечение" value={diseaseForm.treatment} onChange={handleDiseaseChange} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
-              <textarea name="prevention" placeholder="Профилактика" value={diseaseForm.prevention} onChange={handleDiseaseChange} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
-              <input name="source" placeholder="Источник" value={diseaseForm.source} onChange={handleDiseaseChange} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
+              <input name="name" placeholder="Название болезни" value={diseaseForm.name} onChange={e => setDiseaseForm({...diseaseForm, name: e.target.value})} required style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
+              <textarea name="description" placeholder="Описание" value={diseaseForm.description} onChange={e => setDiseaseForm({...diseaseForm, description: e.target.value})} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
+              <textarea name="cause" placeholder="Причина" value={diseaseForm.cause} onChange={e => setDiseaseForm({...diseaseForm, cause: e.target.value})} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
+              <textarea name="treatment" placeholder="Лечение" value={diseaseForm.treatment} onChange={e => setDiseaseForm({...diseaseForm, treatment: e.target.value})} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
+              <textarea name="prevention" placeholder="Профилактика" value={diseaseForm.prevention} onChange={e => setDiseaseForm({...diseaseForm, prevention: e.target.value})} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
+              <input name="source" placeholder="Источник" value={diseaseForm.source} onChange={e => setDiseaseForm({...diseaseForm, source: e.target.value})} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
+              
+              <div style={{ margin: '1rem 0' }}><strong>Растения-хозяева:</strong>
+                {plants.map(p => (<label key={p.id} style={{ display: 'inline-block', marginRight: '1rem' }}><input type="checkbox" checked={diseaseForm.plant_ids.includes(p.id)} onChange={() => handlePlantIdsChange(p.id)} /> {p.name}</label>))}
+              </div>
+              
+              <div style={{ margin: '1rem 0' }}><strong>Симптомы и их веса:</strong>
+                {allSymptoms.map(s => (<div key={s.id} style={{ marginBottom: '0.5rem' }}><label><input type="checkbox" checked={!!diseaseForm.symptom_weights[s.id]} onChange={() => { const w = diseaseForm.symptom_weights[s.id] ? { ...diseaseForm.symptom_weights, [s.id]: undefined } : { ...diseaseForm.symptom_weights, [s.id]: 1.0 }; delete w[s.id]; if (!diseaseForm.symptom_weights[s.id]) w[s.id] = 1.0; setDiseaseForm({...diseaseForm, symptom_weights: w}) }} /> {s.name}</label> {diseaseForm.symptom_weights[s.id] !== undefined && (<input type="number" step="0.1" min="0" max="1" value={diseaseForm.symptom_weights[s.id]} onChange={e => handleSymptomWeightChange(s.id, parseFloat(e.target.value))} style={{ width: '70px', marginLeft: '10px' }} />)}</div>))}
+              </div>
+              
               <button type="submit" style={{ padding: '0.5rem 1rem', background: '#2e7d32', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Сохранить</button>
             </form>
           )}
-          
           {diseases.map(disease => (
             <div key={disease.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem', background: '#f9f9f9', marginBottom: '0.5rem', borderRadius: '4px' }}>
               <span><strong>{disease.name}</strong></span>
@@ -292,31 +181,56 @@ const AdminPage = () => {
         </div>
       )}
       
+      {/* СИМПТОМЫ */}
       {activeTab === 'symptoms' && (
         <div>
           <button onClick={() => setShowForm(!showForm)} style={{ marginBottom: '1rem', padding: '0.5rem 1rem', background: '#2e7d32', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>+ Добавить симптом</button>
-          
           {showForm && (
             <form onSubmit={handleSubmitSymptom} style={{ marginBottom: '1rem', padding: '1rem', background: '#f5f5f5', borderRadius: '8px' }}>
-              <input name="name" placeholder="Название симптома" value={symptomForm.name} onChange={handleSymptomChange} required style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
-              <textarea name="description" placeholder="Описание" value={symptomForm.description} onChange={handleSymptomChange} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
-              <select name="category" value={symptomForm.category} onChange={handleSymptomChange} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }}>
-                <option value="листья">Листья</option>
-                <option value="стебель">Стебель</option>
-                <option value="плоды">Плоды</option>
-                <option value="общее">Общее</option>
-                <option value="вредители">Вредители</option>
+              <input name="name" placeholder="Название симптома" value={symptomForm.name} onChange={e => setSymptomForm({...symptomForm, name: e.target.value})} required style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
+              <textarea name="description" placeholder="Описание" value={symptomForm.description} onChange={e => setSymptomForm({...symptomForm, description: e.target.value})} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
+              <select name="category" value={symptomForm.category} onChange={e => setSymptomForm({...symptomForm, category: e.target.value})} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }}>
+                <option value="листья">Листья</option><option value="стебель">Стебель</option><option value="плоды">Плоды</option><option value="общее">Общее</option><option value="вредители">Вредители</option>
               </select>
               <button type="submit" style={{ padding: '0.5rem 1rem', background: '#2e7d32', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Сохранить</button>
             </form>
           )}
-          
           {symptoms.map(symptom => (
             <div key={symptom.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem', background: '#f9f9f9', marginBottom: '0.5rem', borderRadius: '4px' }}>
               <span><strong>{symptom.name}</strong> <span style={{ color: '#666', fontSize: '0.8rem' }}>({symptom.category})</span></span>
               <button onClick={() => handleDeleteSymptom(symptom.id)} style={{ background: '#c62828', color: 'white', border: 'none', padding: '0.25rem 0.75rem', borderRadius: '4px', cursor: 'pointer' }}>Удалить</button>
             </div>
           ))}
+        </div>
+      )}
+      
+      {/* ПОЛЬЗОВАТЕЛИ */}
+      {activeTab === 'users' && (
+        <div>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead><tr style={{ background: '#f0f0f0' }}><th>ID</th><th>Имя</th><th>Email</th><th>Админ</th><th>Активен</th><th>Действия</th></tr></thead>
+            <tbody>
+              {users.map(u => (<tr key={u.id} style={{ borderBottom: '1px solid #ddd' }}><td>{u.id}</td><td>{u.username}</td><td>{u.email}</td><td>{u.is_admin ? '✅' : '❌'}</td><td>{u.is_active !== false ? '✅' : '❌'}</td><td><button onClick={() => toggleAdmin(u.id, u.is_admin)} style={{ marginRight: '0.5rem', padding: '0.25rem 0.5rem', background: '#ff9800', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>{u.is_admin ? 'Снять админа' : 'Назначить админом'}</button><button onClick={() => toggleBlock(u.id)} style={{ padding: '0.25rem 0.5rem', background: '#f44336', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>{u.is_active !== false ? 'Заблокировать' : 'Разблокировать'}</button></td></tr>))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      
+      {/* АНАЛИТИКА */}
+      {activeTab === 'analytics' && analytics && (
+        <div>
+          <h3>Топ-10 диагнозов</h3>
+          <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '2rem' }}>
+            <thead><tr style={{ background: '#f0f0f0' }}><th>Болезнь</th><th>Количество</th></tr></thead>
+            <tbody>{analytics.diagnoses.map(d => (<tr key={d.disease}><td>{d.disease}</td><td>{d.count}</td></tr>))}</tbody>
+          </table>
+          <h3>Общая статистика</h3>
+          <p>Всего консультаций: <strong>{analytics.consultations.total}</strong></p>
+          <h3>Консультации по дням</h3>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead><tr style={{ background: '#f0f0f0' }}><th>Дата</th><th>Количество</th></tr></thead>
+            <tbody>{analytics.consultations.daily.map(d => (<tr key={d.date}><td>{d.date}</td><td>{d.count}</td></tr>))}</tbody>
+          </table>
         </div>
       )}
     </div>

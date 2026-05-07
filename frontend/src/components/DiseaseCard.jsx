@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 
-const DiseaseCard = ({ disease, confidence, matchingSymptoms }) => {
+const DiseaseCard = ({ disease, confidence, matchingSymptoms, explanation }) => {
   const [expanded, setExpanded] = useState(false)
 
   const getConfidenceClass = (conf) => {
@@ -36,9 +36,17 @@ const DiseaseCard = ({ disease, confidence, matchingSymptoms }) => {
             <p><strong>📚 Источник:</strong> {disease.source}</p>
           )}
           
+          {/* ========== ДОБАВЛЕНО: ОБЪЯСНЕНИЕ ДИАГНОЗА ========== */}
+          {explanation && (
+            <div className="diagnosis-explanation">
+              <h4>💡 Почему такой вывод:</h4>
+              <p className="explanation-text">{explanation}</p>
+            </div>
+          )}
+          
           {matchingSymptoms && matchingSymptoms.length > 0 && (
             <div className="matching-symptoms">
-              <h4>Обнаруженные симптомы:</h4>
+              <h4>🔍 Обнаруженные симптомы:</h4>
               <div className="symptom-tags">
                 {matchingSymptoms.map(symptom => (
                   <span key={symptom.id} className="symptom-tag">

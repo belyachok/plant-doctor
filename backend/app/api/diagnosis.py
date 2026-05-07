@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 import json
 
 from ..core.database import get_db
-from ..core.dependencies import get_current_user
+from ..core.dependencies import get_current_user_optional   # используем optional для гостей
 from ..models.models import User, Consultation, Plant, Disease
 from ..services.inference import InferenceEngine
 from ..schemas.diagnosis import DiagnosisRequest, DiagnosisResultItem, ConsultationResponse
@@ -18,7 +18,7 @@ router = APIRouter(tags=["diagnosis"])
 def diagnose(
     request: DiagnosisRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: Optional[User] = Depends(get_current_user_optional)   # гостевой режим
 ):
     """
     Проведение диагностики (глава 3.3, таблица Г.4)
@@ -39,8 +39,8 @@ def diagnose(
         conditions=request.conditions
     )
     
-    # Сохранение результатов в историю для авторизованного пользователя (глава 3.2)
-    if results:
+    # Сохранение результатов в историю ТОЛЬКО для авторизованного пользователя
+    if current_user is not None and results:
         best_result = results[0]  # Самый вероятный диагноз
         consultation = Consultation(
             user_id=current_user.id,
@@ -66,21 +66,26 @@ def diagnose(
 @router.get("/history", response_model=List[ConsultationResponse])
 def get_history(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user_optional)  # но для истории нужен только авторизованный
 ):
     """
     Получение истории консультаций текущего пользователя (глава 3.3, таблица Г.5)
     """
+    if current_user is None:
+        raise HTTPException(status_code=401, detail="Требуется авторизация")
+    
     consultations = db.query(Consultation).filter(
         Consultation.user_id == current_user.id
     ).order_by(Consultation.created_at.desc()).all()
     
     result = []
     for c in consultations:
+        plant = db.query(Plant).get(c.plant_id)
+        disease = db.query(Disease).get(c.result_disease_id) if c.result_disease_id else None
         result.append({
             "id": c.id,
-            "plant": c.plant,
-            "result_disease": c.result_disease,
+            "plant": plant,
+            "result_disease": disease,
             "symptoms_selected": json.loads(c.symptoms_selected) if c.symptoms_selected else [],
             "confidence": c.confidence,
             "created_at": c.created_at.isoformat()
