@@ -85,30 +85,9 @@ const AdminPage = () => {
     else alert('Ошибка создания')
   }
 
-  const toggleAdmin = async (userId, currentIsAdmin) => {
+  const toggleAdmin = async (userId) => {
     const res = await fetch(`http://localhost:8000/admin/users/${userId}/toggle-admin`, { method: 'PATCH', headers })
     if (res.ok) loadUsers()
-  }
-
-  const toggleBlock = async (userId) => {
-    const res = await fetch(`http://localhost:8000/admin/users/${userId}/toggle-block`, { method: 'PATCH', headers })
-    if (res.ok) loadUsers()
-  }
-
-  const handleSymptomWeightChange = (symptomId, weight) => {
-    setDiseaseForm(prev => ({
-      ...prev,
-      symptom_weights: { ...prev.symptom_weights, [symptomId]: weight }
-    }))
-  }
-
-  const handlePlantIdsChange = (plantId) => {
-    setDiseaseForm(prev => ({
-      ...prev,
-      plant_ids: prev.plant_ids.includes(plantId)
-        ? prev.plant_ids.filter(id => id !== plantId)
-        : [...prev.plant_ids, plantId]
-    }))
   }
 
   if (authLoading) return <div className="loading">Загрузка...</div>
@@ -161,11 +140,11 @@ const AdminPage = () => {
               <textarea name="prevention" placeholder="Профилактика" value={diseaseForm.prevention} onChange={e => setDiseaseForm({...diseaseForm, prevention: e.target.value})} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
               <input name="source" placeholder="Источник" value={diseaseForm.source} onChange={e => setDiseaseForm({...diseaseForm, source: e.target.value})} style={{ display: 'block', marginBottom: '0.5rem', padding: '0.5rem', width: '100%' }} />
               
-              <div style={{ margin: '1rem 0' }}><strong>Растения-хозяева:</strong>
+              <div style={{ margin: '1rem 0' }}><strong>Растения-хозяева: </strong>
                 {plants.map(p => (<label key={p.id} style={{ display: 'inline-block', marginRight: '1rem' }}><input type="checkbox" checked={diseaseForm.plant_ids.includes(p.id)} onChange={() => handlePlantIdsChange(p.id)} /> {p.name}</label>))}
               </div>
               
-              <div style={{ margin: '1rem 0' }}><strong>Симптомы и их веса:</strong>
+              <div style={{ margin: '1rem 0' }}><strong>Симптомы и их веса: </strong>
                 {allSymptoms.map(s => (<div key={s.id} style={{ marginBottom: '0.5rem' }}><label><input type="checkbox" checked={!!diseaseForm.symptom_weights[s.id]} onChange={() => { const w = diseaseForm.symptom_weights[s.id] ? { ...diseaseForm.symptom_weights, [s.id]: undefined } : { ...diseaseForm.symptom_weights, [s.id]: 1.0 }; delete w[s.id]; if (!diseaseForm.symptom_weights[s.id]) w[s.id] = 1.0; setDiseaseForm({...diseaseForm, symptom_weights: w}) }} /> {s.name}</label> {diseaseForm.symptom_weights[s.id] !== undefined && (<input type="number" step="0.1" min="0" max="1" value={diseaseForm.symptom_weights[s.id]} onChange={e => handleSymptomWeightChange(s.id, parseFloat(e.target.value))} style={{ width: '70px', marginLeft: '10px' }} />)}</div>))}
               </div>
               
@@ -204,32 +183,94 @@ const AdminPage = () => {
         </div>
       )}
       
-      {/* ПОЛЬЗОВАТЕЛИ */}
+      {/* ПОЛЬЗОВАТЕЛИ - исправлено: убран статус и кнопка блокировки, добавлено центрирование */}
       {activeTab === 'users' && (
         <div>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr style={{ background: '#f0f0f0' }}><th>ID</th><th>Имя</th><th>Email</th><th>Админ</th><th>Активен</th><th>Действия</th></tr></thead>
+            <thead>
+              <tr style={{ background: '#f0f0f0' }}>
+                <th style={{ textAlign: 'center', padding: '12px' }}>ID</th>
+                <th style={{ textAlign: 'center', padding: '12px' }}>Имя</th>
+                <th style={{ textAlign: 'center', padding: '12px' }}>Email</th>
+                <th style={{ textAlign: 'center', padding: '12px' }}>Админ</th>
+                <th style={{ textAlign: 'center', padding: '12px' }}>Действия</th>
+              </tr>
+            </thead>
             <tbody>
-              {users.map(u => (<tr key={u.id} style={{ borderBottom: '1px solid #ddd' }}><td>{u.id}</td><td>{u.username}</td><td>{u.email}</td><td>{u.is_admin ? '✅' : '❌'}</td><td>{u.is_active !== false ? '✅' : '❌'}</td><td><button onClick={() => toggleAdmin(u.id, u.is_admin)} style={{ marginRight: '0.5rem', padding: '0.25rem 0.5rem', background: '#ff9800', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>{u.is_admin ? 'Снять админа' : 'Назначить админом'}</button><button onClick={() => toggleBlock(u.id)} style={{ padding: '0.25rem 0.5rem', background: '#f44336', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>{u.is_active !== false ? 'Заблокировать' : 'Разблокировать'}</button></td></tr>))}
+              {users.map(u => (
+                <tr key={u.id} style={{ borderBottom: '1px solid #ddd' }}>
+                  <td style={{ textAlign: 'center', padding: '10px' }}>{u.id}</td>
+                  <td style={{ textAlign: 'center', padding: '10px' }}>{u.username}</td>
+                  <td style={{ textAlign: 'center', padding: '10px' }}>{u.email}</td>
+                  <td style={{ textAlign: 'center', padding: '10px' }}>
+                    {u.is_admin ? '✅' : '❌'}
+                  </td>
+                  <td style={{ textAlign: 'center', padding: '10px' }}>
+                    <button 
+                      onClick={() => toggleAdmin(u.id)} 
+                      style={{ 
+                        padding: '0.4rem 0.8rem', 
+                        background: u.is_admin ? '#ff9800' : '#2e7d32', 
+                        color: 'white', 
+                        border: 'none', 
+                        borderRadius: '6px', 
+                        cursor: 'pointer',
+                        fontSize: '0.85rem'
+                      }}
+                    >
+                      {u.is_admin ? 'Снять админа' : 'Назначить админом'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       )}
       
-      {/* АНАЛИТИКА */}
+      {/* АНАЛИТИКА - исправлено: компактные таблицы с разделителями */}
       {activeTab === 'analytics' && analytics && (
         <div>
           <h3>Топ-10 диагнозов</h3>
-          <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '2rem' }}>
-            <thead><tr style={{ background: '#f0f0f0' }}><th>Болезнь</th><th>Количество</th></tr></thead>
-            <tbody>{analytics.diagnoses.map(d => (<tr key={d.disease}><td>{d.disease}</td><td>{d.count}</td></tr>))}</tbody>
+          <table style={{ width: '50%', borderCollapse: 'collapse', marginBottom: '2rem' }}>
+            <thead>
+              <tr style={{ background: '#f0f0f0' }}>
+                <th style={{ textAlign: 'left', padding: '10px', borderRight: '1px solid #ddd' }}>Болезнь</th>
+                <th style={{ textAlign: 'center', padding: '10px' }}>Количество</th>
+              </tr>
+            </thead>
+            <tbody>
+              {analytics.diagnoses.map((d, idx) => (
+                <tr key={d.disease} style={{ borderBottom: '1px solid #eee' }}>
+                  <td style={{ padding: '8px 10px', borderRight: '1px solid #eee' }}>{d.disease}</td>
+                  <td style={{ textAlign: 'center', padding: '8px 10px' }}>{d.count}</td>
+                </tr>
+              ))}
+            </tbody>
           </table>
+          
           <h3>Общая статистика</h3>
           <p>Всего консультаций: <strong>{analytics.consultations.total}</strong></p>
+          <div style={{ whiteSpace: 'pre-wrap' }}>
+            <h2> </h2>
+
+          </div>
           <h3>Консультации по дням</h3>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr style={{ background: '#f0f0f0' }}><th>Дата</th><th>Количество</th></tr></thead>
-            <tbody>{analytics.consultations.daily.map(d => (<tr key={d.date}><td>{d.date}</td><td>{d.count}</td></tr>))}</tbody>
+          <table style={{ width: '50%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ background: '#f0f0f0' }}>
+                <th style={{ textAlign: 'left', padding: '10px', borderRight: '1px solid #ddd' }}>Дата</th>
+                <th style={{ textAlign: 'center', padding: '10px' }}>Количество</th>
+              </tr>
+            </thead>
+            <tbody>
+              {analytics.consultations.daily.map((d, idx) => (
+                <tr key={d.date} style={{ borderBottom: '1px solid #eee' }}>
+                  <td style={{ padding: '8px 10px', borderRight: '1px solid #eee' }}>{d.date}</td>
+                  <td style={{ textAlign: 'center', padding: '8px 10px' }}>{d.count}</td>
+                </tr>
+              ))}
+            </tbody>
           </table>
         </div>
       )}

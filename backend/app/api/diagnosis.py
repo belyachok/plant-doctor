@@ -53,14 +53,16 @@ def diagnose(
         db.commit()
     
     # Форматирование ответа
+# Форматирование ответа
     formatted_results = []
     for result in results:
         formatted_results.append({
             "disease": result["disease"],
             "confidence": result["confidence"],
-            "matching_symptoms": result["matching_symptoms"]
+            "matching_symptoms": result["matching_symptoms"],
+            "explanation": result.get("explanation", "")
         })
-    
+
     return formatted_results
 
 @router.get("/history", response_model=List[ConsultationResponse])

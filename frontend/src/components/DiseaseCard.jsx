@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 
 const DiseaseCard = ({ disease, confidence, matchingSymptoms, explanation }) => {
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(true)
 
   const getConfidenceClass = (conf) => {
     if (conf >= 70) return 'high'

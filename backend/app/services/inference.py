@@ -43,26 +43,20 @@ class InferenceEngine:
             confidence = min(confidence, 100.0)
 
             if confidence >= 30 and matching_symptoms:
+                # Формируем объяснение
+                explanation = f"Совпало {len(matching_symptoms)} из {len(disease.symptoms)} симптомов (вес {matched_weight:.1f} из {total_weight:.1f})."
+                if conditions.get("humidity") and conditions.get("humidity") > 80 and "фитофтороз" in disease.name.lower():
+                    explanation += " Повышенная влажность способствует развитию фитофтороза."
+                if conditions.get("light") == "Тень" and "мучнистая" in disease.name.lower():
+                    explanation += " Недостаток освещения повышает риск мучнистой росы."
+                
                 results.append({
                     "disease": disease,
                     "confidence": round(confidence, 1),
-                    "matching_symptoms": matching_symptoms
+                    "matching_symptoms": matching_symptoms,
+                    "explanation": explanation
                 })
 
-        # Внутри diagnose, после вычисления confidence:
-        matching_symptoms_names = [s.name for s in matching_symptoms]
-        explanation = f"Совпало {len(matching_symptoms)} из {len(disease.symptoms)} симптомов (вес {matched_weight:.1f} из {total_weight:.1f})."
-        if conditions.get("humidity") and conditions.get("humidity") > 80 and "фитофтороз" in disease.name.lower():
-            explanation += " Повышенная влажность способствует развитию фитофтороза."
-        if conditions.get("light") == "Тень" and "мучнистая" in disease.name.lower():
-            explanation += " Недостаток освещения повышает риск мучнистой росы."
-
-        results.append({
-            "disease": disease,
-            "confidence": round(confidence, 1),
-            "matching_symptoms": matching_symptoms,
-            "explanation": explanation   # ← добавить
-        })
         results.sort(key=lambda x: x["confidence"], reverse=True)
         return results
 
