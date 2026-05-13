@@ -13,6 +13,16 @@ const DiagnosisPage = () => {
   const [loading, setLoading] = useState(false)
   const [loadingPlants, setLoadingPlants] = useState(true)
 
+  // Состояние для условий
+  const [conditions, setConditions] = useState({
+    location: '',
+    soil: '',
+    light: '',
+    humidity: '',
+    temperature: '',
+    overwatered: false
+  })
+
   // Загрузка списка растений при монтировании
   useEffect(() => {
     const loadPlants = async () => {
@@ -65,59 +75,39 @@ const DiagnosisPage = () => {
     }))
   }
 
-  // Запуск диагностики
+  // Запуск диагностики (ОДИН РАЗ)
   const handleDiagnose = async () => {
-      if (!selectedPlant) return
-      const symptomIds = Object.keys(selectedSymptoms).filter(id => selectedSymptoms[id]).map(id => parseInt(id))
-      if (symptomIds.length === 0) {
-          alert('Выберите хотя бы один симптом')
-          return
-      }
-      setLoading(true)
-      try {
-          const conditionsData = {
-              location: conditions.location || null,
-              soil: conditions.soil || null,
-              light: conditions.light || null,
-              humidity: conditions.humidity ? parseFloat(conditions.humidity) : null,
-              temperature: conditions.temperature ? parseFloat(conditions.temperature) : null,
-              overwatered: conditions.overwatered
-          }
-          const data = await diagnose(selectedPlant.id, symptomIds, conditionsData)
-          setResults(data)
-      } catch (error) {
-          console.error('Ошибка диагностики:', error)
-          alert('Ошибка при диагностике')
-      } finally {
-          setLoading(false)
-      }
-  
+    if (!selectedPlant) return
+    
+    const symptomIds = Object.keys(selectedSymptoms)
+      .filter(id => selectedSymptoms[id])
+      .map(id => parseInt(id))
+    
+    if (symptomIds.length === 0) {
+      alert('Выберите хотя бы один симптом')
+      return
+    }
     
     setLoading(true)
     try {
       const conditionsData = {
+        location: conditions.location || null,
+        soil: conditions.soil || null,
+        light: conditions.light || null,
         humidity: conditions.humidity ? parseFloat(conditions.humidity) : null,
         temperature: conditions.temperature ? parseFloat(conditions.temperature) : null,
         overwatered: conditions.overwatered
       }
-      
       const data = await diagnose(selectedPlant.id, symptomIds, conditionsData)
       setResults(data)
     } catch (error) {
       console.error('Ошибка диагностики:', error)
-      alert('Произошла ошибка при диагностике')
+      alert('Ошибка при диагностике')
     } finally {
       setLoading(false)
     }
   }
-  const [conditions, setConditions] = useState({
-      location: '',
-      soil: '',
-      light: '',
-      humidity: '',
-      temperature: '',
-      overwatered: false
-  })
+
   // Группировка симптомов по категориям
   const symptomsByCategory = symptoms.reduce((acc, symptom) => {
     const category = symptom.category || 'другое'
