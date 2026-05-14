@@ -25,6 +25,19 @@ def create_plant(plant_data: PlantCreate, db: Session = Depends(get_db), current
     db.refresh(new_plant)
     return new_plant
 
+# ========== ПОЛУЧЕНИЕ СПИСКОВ ДЛЯ АДМИНКИ ==========
+@router.get("/diseases", response_model=List[DiseaseResponse])
+def get_diseases_for_admin(db: Session = Depends(get_db), current_admin: User = Depends(get_current_admin)):
+    """Получение списка всех болезней (для админ-панели)"""
+    diseases = db.query(Disease).all()
+    return diseases
+
+@router.get("/symptoms", response_model=List[SymptomResponse])
+def get_symptoms_for_admin(db: Session = Depends(get_db), current_admin: User = Depends(get_current_admin)):
+    """Получение списка всех симптомов (для админ-панели)"""
+    symptoms = db.query(Symptom).all()
+    return symptoms
+
 @router.put("/plants/{plant_id}", response_model=PlantResponse)
 def update_plant(plant_id: int, plant_data: PlantUpdate, db: Session = Depends(get_db), current_admin: User = Depends(get_current_admin)):
     plant = db.query(Plant).filter(Plant.id == plant_id).first()
