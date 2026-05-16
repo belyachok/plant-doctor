@@ -89,7 +89,23 @@ const AdminPage = () => {
     const res = await fetch(`http://localhost:8000/admin/users/${userId}/toggle-admin`, { method: 'PATCH', headers })
     if (res.ok) loadUsers()
   }
+  // ========== ДОБАВИТЬ ЭТИ ФУНКЦИИ ==========
+  const handlePlantIdsChange = (plantId) => {
+      setDiseaseForm(prev => ({
+          ...prev,
+          plant_ids: prev.plant_ids.includes(plantId)
+              ? prev.plant_ids.filter(id => id !== plantId)
+              : [...prev.plant_ids, plantId]
+      }))
+  }
 
+  const handleSymptomWeightChange = (symptomId, weight) => {
+      setDiseaseForm(prev => ({
+          ...prev,
+          symptom_weights: { ...prev.symptom_weights, [symptomId]: weight }
+      }))
+  }
+  
   if (authLoading) return <div className="loading">Загрузка...</div>
   if (!isAuthenticated || !user?.is_admin) return <Navigate to="/" />
 
