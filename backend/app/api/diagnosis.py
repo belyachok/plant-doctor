@@ -41,15 +41,16 @@ def diagnose(
     
     # Сохранение результатов в историю ТОЛЬКО для авторизованного пользователя
     if current_user is not None and results:
-        best_result = results[0]  # Самый вероятный диагноз
-        consultation = Consultation(
-            user_id=current_user.id,
-            plant_id=request.plant_id,
-            result_disease_id=best_result["disease"].id,
-            symptoms_selected=json.dumps(request.symptom_ids),
-            confidence=best_result["confidence"]
-        )
-        db.add(consultation)
+        # Сохраняем каждый диагноз как отдельную консультацию
+        for result in results:
+            consultation = Consultation(
+                user_id=current_user.id,
+                plant_id=request.plant_id,
+                result_disease_id=result["disease"].id,
+                symptoms_selected=json.dumps(request.symptom_ids),
+                confidence=result["confidence"]
+            )
+            db.add(consultation)
         db.commit()
     
     # Форматирование ответа
